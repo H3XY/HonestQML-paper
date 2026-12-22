@@ -26,7 +26,7 @@ Build the upload: `./make_arxiv.sh` → `arxiv.zip`.
 | License | CC BY 4.0 (matches LICENSE) |
 | Title | Small Quantum Classifiers Under Matched Classical and Hardware Tests: Pre-Registered Benchmarks, Fourier Surrogates and IBM Heron Runs |
 | Authors | Vivek Reddy |
-| Comments | 17 pages, 4 figures, 9 tables. Code: AGI v1.0.5 (doi:10.5281/zenodo.24152278) and Entangle v1.1.0 (doi:10.5281/zenodo.25510795) |
+| Comments | 17 pages, 4 figures, 9 tables. Code: AGI v1.0.5 (doi:10.5281/zenodo.24152278) and Entangle v1.3.0 (doi:10.5281/zenodo.25511926) |
 
 **Abstract** (plain text, 1,904 of 1,920 characters):
 
