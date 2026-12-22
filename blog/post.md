@@ -8,7 +8,7 @@ Three findings stand out:
 
 - **On ordinary data, quantum did not win.** A 4-qubit classifier for movie-review sentiment and CVE severity came within about 2 points of tuned classical models given the same inputs, and was not ahead of any of them, on fresh data we held back until the very end.
 - **Real hardware stayed close to ideal for these small circuits.** On 200 inputs per task, `ibm_marrakesh` showed no significant accuracy change against the noise-free simulator on the same inputs, but its average output was nudged slightly in one direction in every run, a small bias whose size varied from run to run.
-- **On quantum data, a two-copy model needed far fewer copies.** In simulation, telling pure from mixed states took the tested two-copy model about 14 to 22 copies at every size from 2 to 6 qubits; the stronger of the two classical methods we tested needed about 92 at 2 qubits and 469 at 6. In a preliminary run on the real device at 2 qubits it stayed ahead; by point estimate the ratio was smaller (about 2.5 to 3×, against 6× in a noise-free simulation of the same states), but the uncertainty is too broad to call that a real reduction. That illustrates a known theoretical result rather than a new one.
+- **On quantum data, a two-copy model needed far fewer copies.** In simulation, telling pure from mixed states took the tested two-copy model about 14 to 22 copies at every size from 2 to 6 qubits; the stronger of the two classical methods we tested needed about 92 at 2 qubits and 469 at 6. In preliminary runs on real devices at 2 and 3 qubits it stayed ahead; by point estimate the lead was smaller than without noise (about 2.5 to 3× against 6× at 2 qubits, and about 5× against 17× at 3), but the uncertainty is too broad to call that a real reduction. That is in line with known theory rather than a new kind of result.
 
 ## Why honest benchmarking matters
 
@@ -108,6 +108,16 @@ Another caveat: this illustrates, at small scale, a kind of separation already k
 
 The quantum model stays ahead in both jobs on this one shared set of 60 states, but the error bars overlap the simulated ratio, so we can't say the device shrank the advantage. (The noise-free 6.3 here is measured on these same states; it differs from the 32-vs-128 grid reading in the simulation chart, which used other states.) With two jobs on one set of 60 states, this is an illustration rather than a measurement of how the gap scales. The 2-copy circuit is about three times deeper than a shadow circuit (19 two-qubit gates after compiling, against 7), which plausibly explains why it lost more. Replaying the exact same compiled circuits through Qiskit's simulated copy of the device understated the 2-copy circuit's output shift about twofold, unlike for the shallow text classifier. Entangle's entanglement and phase classifiers also ran on the device (40 states, two jobs). After the same kind of recalibration they stayed at 0.93 to 0.99, but with so few states no ranking between models is statistically meaningful.
 
+**Then 3 qubits, against the stronger classical method.** Fully random 3-qubit states need circuits too deep for these devices, so we used states made by shallow random circuits instead, on `ibm_fez`: 60 test states, 40 calibration states and 1,024 copies per state and method. After the first job we wrote down the plan for a repeat, including that we would report it whichever way it came out, and ran the identical circuits again about 30 minutes later:
+
+| Copies of each state needed for 90% | Noise-free simulation | ibm_fez, two jobs |
+|---|---|---|
+| 2-copy quantum model | 13 | 81 and 74 |
+| Stronger classical method | 225 | 406 and 345 |
+| Ratio (95% interval) | 16.6 (8.0 to 32.0) | 5.2 (2.2 to 16.0) and 4.5 (2.0 to 13.1) |
+
+The quantum model kept its lead in both jobs. Noise raised its own copy count about sixfold, against less than twofold for the classical method, but the error bars on the ratio again overlap the noise-free ones. Both jobs used the same states and ran half an hour apart, so they say little about other states, days or devices. And because the states and the device differ from the 2-qubit test, the two tests together don't show how the lead scales.
+
 ## What we learned
 
 In our tests, the quantum models showed an edge in only one setting: quantum data that can be loaded two copies at a time. Everywhere else, a well-built classical model matched them.
@@ -117,7 +127,7 @@ In our tests, the quantum models showed an edge in only one setting: quantum dat
 | Everyday data (text, medical, synthetic) | No | A classical encoder does the heavy lifting; the circuit only classifies 4 numbers |
 | Quantum data, one copy at a time | No | This model's output is linear in the state; classical shadows do as well |
 | Phases of matter, lattice gauge toy | No | Every model scores 0.96 to 1.00, so the task may be too easy to separate models |
-| Quantum data, two copies at once (simulated; 2 qubits on hardware) | Yes, for this purity test | about 14 to 22 copies vs 92 to 469 for the stronger classical-shadow method; about 50 vs 120 in a preliminary hardware run |
+| Quantum data, two copies at once (simulated; 2 and 3 qubits on hardware) | Yes, for this purity test | about 14 to 22 copies vs 92 to 469 for the stronger classical-shadow method; in preliminary hardware runs, about 50 vs 130 at 2 qubits and 80 vs 375 at 3 |
 
 Practical lessons for anyone trying this:
 
@@ -132,14 +142,14 @@ Practical lessons for anyone trying this:
 These are small experiments, and they should be read that way:
 
 - **Small scale.** At most 8 qubits, simulated exactly, so nothing here is beyond classical computers.
-- **Small hardware samples.** On the device, project 1 used 200 test inputs per task, with three CVE runs and one sentiment run on one day, plus one 100-input CVE run on each of two other IBM devices. Entangle's hardware runs used 40 to 60 states and two runs each, and the purity test ran on hardware only at 2 qubits: larger versions need deeper circuits than the device can run cleanly. Enough to measure accuracy and bias, not to rank models within a task.
+- **Small hardware samples.** On the device, project 1 used 200 test inputs per task, with three CVE runs and one sentiment run on one day, plus one 100-input CVE run on each of two other IBM devices. Entangle's hardware runs used 40 to 60 states and two runs each, and the purity test ran on hardware only at 2 and 3 qubits, the latter with states from shallow circuits. Enough to measure accuracy and bias, not to rank models within a task.
 - **Designed while looking at test scores.** We chose the circuit and features while watching test accuracy. The fresh-data check covers the two text tasks only; the ablation and the quantum-data results have no such untouched replication.
 - **Not a new kind of result.** The purity gap is in line with the multi-copy separations studied by Huang et al. in ["Quantum advantage in learning from experiments"](https://arxiv.org/abs/2112.00778). We illustrate it at small scale against two classical methods, neither shown to be the best possible; we do not claim a new or general separation.
 - **Approximate labels.** Predicting CVE severity from the description alone approximates CVSS, which also scores attack vector, privileges and impact.
 
 Next steps:
 
-- Run the purity test on hardware at 3 or more qubits, which will need error mitigation or a less noisy device.
+- Run the purity test on hardware with more states, on different days and at 4 or more qubits.
 - Push the hardware study past where noise starts to matter: more qubits, deeper circuits, and a plot of accuracy loss against two-qubit gate count.
 
 Code, data pipelines and every result file live in two repositories: [H3XY/AGI](https://github.com/H3XY/AGI) (project 1) and [H3XY/Entangle](https://github.com/H3XY/Entangle) (project 2). Each reproduces its numbers with one command per experiment.
