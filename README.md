@@ -2,7 +2,7 @@
 
 Vivek Reddy, independent researcher (vvardhan00@gmail.com).
 
-- **Full version** ([main.pdf](main.pdf), 16 pages): the pre-registered text benchmark, Fourier dequantization check, IBM Heron hardware study, and the quantum-data study (entanglement, phases, two-copy purity test with a 2-qubit hardware run).
+- **Full version** ([main.pdf](main.pdf), 17 pages): the pre-registered text benchmark, Fourier dequantization check, IBM Heron hardware study, and the quantum-data study (entanglement, phases, two-copy purity test with 2- and 3-qubit hardware runs).
 - **Workshop version** ([workshop.pdf](workshop.pdf), 7 pages plus references): the classical-data and hardware parts, with the quantum-data results summarised.
 
 Code: [H3XY/AGI](https://github.com/H3XY/AGI) (v1.0.5, doi:10.5281/zenodo.24152278) and [H3XY/Entangle](https://github.com/H3XY/Entangle) (v1.1.0, doi:10.5281/zenodo.25510795).
