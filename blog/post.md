@@ -8,7 +8,7 @@ Three findings stand out:
 
 - **On ordinary data, quantum did not win.** A 4-qubit classifier for movie-review sentiment and CVE severity came within about 2 points of tuned classical models given the same inputs, and was not ahead of any of them, on fresh data we held back until the very end.
 - **Real hardware stayed close to ideal for these small circuits.** On 200 inputs per task, `ibm_marrakesh` showed no significant accuracy change against the noise-free simulator on the same inputs, but its average output was nudged slightly in one direction in every run, a small bias whose size varied from run to run.
-- **On quantum data, a two-copy model needed far fewer copies.** In simulation, telling pure from mixed states took the tested two-copy model 16 to 32 copies on average (16 to 64 for individual training seeds) at every size from 2 to 6 qubits; the classical method we tested needed 128 at 2 qubits and up to 4,096 at 6. In a preliminary run on the real device at 2 qubits it stayed ahead; by point estimate the ratio was smaller (about 2.5 to 3×, against 6× in a noise-free simulation of the same states), but the uncertainty is too broad to call that a real reduction. That illustrates a known theoretical result rather than a new one.
+- **On quantum data, a two-copy model needed far fewer copies.** In simulation, telling pure from mixed states took the tested two-copy model about 14 to 22 copies at every size from 2 to 6 qubits; the stronger of the two classical methods we tested needed about 92 at 2 qubits and 469 at 6. In a preliminary run on the real device at 2 qubits it stayed ahead; by point estimate the ratio was smaller (about 2.5 to 3×, against 6× in a noise-free simulation of the same states), but the uncertainty is too broad to call that a real reduction. That illustrates a known theoretical result rather than a new one.
 
 ## Why honest benchmarking matters
 
@@ -80,11 +80,21 @@ If quantum models have an edge, theory says it is on data that is quantum to beg
 
 **Phases of matter.** Classifying ground states of the Ising spin chain (4 to 8 qubits) gave no quantum edge: every model, quantum or classical, scored 0.96 to 1.00. A toy lattice gauge theory gave the same picture. The task turned out to be easy: a logistic regression on a single number, such as the average magnetisation, scores 0.99 or better. Every model's mistakes sit near the phase transition, about a fifth of the test states. The tutorial version of the quantum convolutional network (QCNN) also output a constant 0.5 on these symmetric states, so we replaced its building blocks.
 
-**Pure or mixed: a gap that grows quickly with size.** Here theory predicts that single-copy strategies need exponentially many copies as the system grows, while a 2-copy test needs a fixed number. In our simulated test, the learned 2-copy model reached 90% accuracy with 16 to 32 copies on average (16 to 64 for individual training seeds) at every size, while the classical-shadow method we tested needed 128 copies at 2 qubits and up to 4,096 at 6:
+**Pure or mixed: a gap that grows quickly with size.** Here theory predicts that single-copy strategies need exponentially many copies as the system grows, while a 2-copy test needs a fixed number. In our simulated test, the learned 2-copy model reached 90% accuracy with 16 to 32 copies on average (16 to 64 for individual training seeds) at every size, while our first classical-shadow method needed 128 copies at 2 qubits and up to 4,096 at 6:
 
-![Copies needed for 90% accuracy: the classical-shadow requirement grows quickly with size, the 2-copy quantum model stays flat at 16 to 32](copies_for_90pct.png)
+![Copies needed for 90% accuracy, first classical baseline: the classical-shadow requirement grows quickly with size, the 2-copy quantum model stays flat at 16 to 32](copies_for_90pct.png)
 
-One caveat: this confirms a known theoretical separation (multi-copy quantum learning) at small scale rather than discovering a new one. The 2-copy model also needed care to train. With separate weights for each copy pair, one of three training runs failed at 5 qubits. We then measured why: at random starting points the gradients shrink about 4× per added qubit, the "barren plateau" effect. Sharing one block of weights across copy pairs slowed that to 1.7× per qubit, and training worked.
+**That first classical method was too weak, so the chart overstates the gap.** It looked only at the purity of the whole state and of each single qubit. We later gave the classical models the purity of every group of qubits, estimated from the same kind of snapshots, and reran the test on fresh states. These counts are interpolated rather than rounded up to a power of two, so they come out lower than the chart's:
+
+| Qubits | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|
+| 2-copy quantum model | 21 | 14 | 20 | 21 | 22 |
+| First classical method | 91 | 193 | 447 | 975 | 2,521 |
+| Stronger classical method | 92 | 159 | 256 | 381 | 469 |
+
+So at 6 qubits the quantum model's lead is about 21×, not more than 100×. It still grows with size: the stronger method needs about 1.5× more copies per added qubit, while the quantum model's need shows no clear growth. An even better single-copy method may exist and would shrink the lead further.
+
+Another caveat: this confirms a known theoretical separation (multi-copy quantum learning) at small scale rather than discovering a new one. The 2-copy model also needed care to train. With separate weights for each copy pair, one of three training runs failed at 5 qubits. We then measured why: at random starting points the gradients shrink about 4× per added qubit, the "barren plateau" effect. Sharing one block of weights across copy pairs slowed that to 1.7× per qubit, and training worked.
 
 **Pure or mixed on the real device (preliminary).** We ran the 2-qubit version on `ibm_marrakesh` as two jobs, on 60 test states with 1,024 copies each. Pure and mixed states were prepared with circuits of the same depth, so the device could not tell them apart by circuit length. Both methods were trained in simulation, then each got the same small correction on the device: a two-number refit on 20 separate, labelled calibration states. That changed accuracy by at most 3 points. With all 1,024 copies, every model scored 0.99 to 1.00. With fewer copies the gap showed. We estimated each threshold by resampling the raw measurements a thousand times, which gives honest (and wide) error bars:
 
@@ -107,7 +117,7 @@ In our tests, the quantum models showed an edge in only one setting: quantum dat
 | Everyday data (text, medical, synthetic) | No | A classical encoder does the heavy lifting; the circuit only classifies 4 numbers |
 | Quantum data, one copy at a time | No | This model's output is linear in the state; classical shadows do as well |
 | Phases of matter, lattice gauge toy | No | Every model scores 0.96 to 1.00, so the task may be too easy to separate models |
-| Quantum data, two copies at once (simulated; 2 qubits on hardware) | Yes, for this purity test | 16 to 32 copies (average) vs 128 to 4,096 for the classical-shadow method; about 50 vs 120 in a preliminary hardware run |
+| Quantum data, two copies at once (simulated; 2 qubits on hardware) | Yes, for this purity test | about 14 to 22 copies vs 92 to 469 for the stronger classical-shadow method; about 50 vs 120 in a preliminary hardware run |
 
 Practical lessons for anyone trying this:
 
@@ -124,7 +134,7 @@ These are small experiments, and they should be read that way:
 - **Small scale.** At most 8 qubits, simulated exactly, so nothing here is beyond classical computers.
 - **Small hardware samples.** On the device, project 1 used 200 test inputs per task, with three CVE runs and one sentiment run on one day, plus one 100-input CVE run on each of two other IBM devices. Entangle's hardware runs used 40 to 60 states and two runs each, and the purity test ran on hardware only at 2 qubits: larger versions need deeper circuits than the device can run cleanly. Enough to measure accuracy and bias, not to rank models within a task.
 - **Designed while looking at test scores.** We chose the circuit and features while watching test accuracy. The fresh-data check covers the two text tasks only; the ablation and the quantum-data results have no such untouched replication.
-- **A known result.** The purity gap matches the multi-copy separation proven by Huang et al. in ["Quantum advantage in learning from experiments"](https://arxiv.org/abs/2112.00778). We illustrate it at small scale against one classical method; we do not claim a new or general separation.
+- **A known result.** The purity gap matches the multi-copy separation proven by Huang et al. in ["Quantum advantage in learning from experiments"](https://arxiv.org/abs/2112.00778). We illustrate it at small scale against two classical methods, neither shown to be the best possible; we do not claim a new or general separation.
 - **Approximate labels.** Predicting CVE severity from the description alone approximates CVSS, which also scores attack vector, privileges and impact.
 
 Next steps:
